@@ -1,9 +1,22 @@
 #!/bin/busybox ash
-# Optional USB RNDIS + telnet debug shell, enabled with marble.debug=y.
-case " $(cat /proc/cmdline) " in
-  *" marble.debug=y"*) ;;
-  *) exit 0 ;;
+cmdline=$(cat /proc/cmdline) || exit 1
+case " $cmdline " in
+  *" marble.debug=y "*) usb_role=device ;;
+  *) usb_role=host ;;
 esac
+
+role_set=0
+for role in /sys/class/usb_role/*/role; do
+  [ -e "$role" ] || continue
+  if printf '%s\n' "$usb_role" > "$role"; then
+    role_set=1
+  else
+    echo "[marble-init] could not set $role to $usb_role" >&2
+  fi
+done
+[ "$role_set" -eq 1 ] || echo "[marble-init] USB role $usb_role not set" >&2
+
+[ "$usb_role" = device ] || exit 0
 
 echo "[marble-init] starting USB RNDIS debug shell" > /dev/console 2>/dev/null
 
