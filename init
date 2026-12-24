@@ -95,7 +95,7 @@ if [ ! -x "/sysroot$INIT" ]; then
   exec /bin/busybox ash
 fi
 
-echo "[marble-init] switching to $INIT in 10 seconds" > /dev/console 2>/dev/null
-sleep 10
+echo "[marble-init] switching to $INIT in 3 seconds" > /dev/console 2>/dev/null
+sleep 3
 killall telnetd 2>/dev/null || true
 exec switch_root /sysroot "$INIT"
