@@ -65,8 +65,7 @@ for hook in "$SRC"/hooks/*; do
 done
 
 if [ -d "$SRC/firmware" ]; then
-  mkdir -p "$STAGE/usr/lib/firmware"
-  cp -a "$SRC/firmware"/. "$STAGE/usr/lib/firmware"/
+  cp -a "$SRC/firmware"/. "$STAGE"/
 fi
 
 if [ ! -f "$KDIR/.config" ]; then
