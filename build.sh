@@ -2,8 +2,8 @@
 set -eu
 
 SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-KDIR=${KDIR:-$SRC/../linux-kernel-marble}
-CROSS_COMPILE=${CROSS_COMPILE:-aarch64-linux-gnu-}
+KDIR=
+FIRMWARE_DIR=
 OUT=${OUT:-$SRC/initramfs}
 JOBS=${JOBS:-$(nproc)}
 COMPRESS=${COMPRESS:-zstd}
@@ -11,7 +11,7 @@ ROOTFS=${ROOTFS:-}
 STAGE=$SRC/.build/rootfs
 
 usage() {
-  echo "KDIR=<kernel source> CROSS_COMPILE=<prefix> JOBS=<n> OUT=<file> COMPRESS=zstd|gzip ROOTFS=<rootfs dir> $0"
+  echo "KDIR=<kernel source> JOBS=<n> OUT=<file> COMPRESS=zstd|gzip ROOTFS=<rootfs dir> $0"
 }
 
 case "$COMPRESS" in
@@ -64,18 +64,17 @@ for hook in "$SRC"/hooks/*; do
   install -m 755 "$hook" "$STAGE/hooks/$(basename "$hook")"
 done
 
-if [ -d "$SRC/firmware" ]; then
-  mkdir -p "$STAGE/usr/lib/firmware"
-  cp -a "$SRC/firmware"/. "$STAGE/usr/lib/firmware"/
+if [ -d "$FIRMWARE_DIR" ]; then
+  cp -a "$FIRMWARE_DIR"/. "$STAGE"
 fi
 
 if [ ! -f "$KDIR/.config" ]; then
   echo "ERROR: Kernel hasn't been built. Please build kernel first!"
   exit 1
 fi
-make -C "$KDIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" INSTALL_MOD_PATH="$STAGE" INSTALL_MOD_STRIP=1 modules_install
+make -C "$KDIR" ARCH=arm64 INSTALL_MOD_PATH="$STAGE" INSTALL_MOD_STRIP=1 modules_install
 if [ -n "$ROOTFS" ]; then
-  make -C "$KDIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" INSTALL_MOD_PATH="$ROOTFS" INSTALL_MOD_STRIP=1 modules_install
+  make -C "$KDIR" ARCH=arm64 INSTALL_MOD_PATH="$ROOTFS" INSTALL_MOD_STRIP=1 modules_install
 fi
 moddir=$(find "$STAGE/lib/modules" -mindepth 1 -maxdepth 1 -type d | head -n 1)
 find "$moddir" -type f -name '*.ko.zst' -exec sh -c '
